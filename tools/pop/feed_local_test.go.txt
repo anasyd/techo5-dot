@@ -1,0 +1,66 @@
+//go:build popfork && churro
+
+package update
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+)
+
+func TestForkFeedLocal(t *testing.T) {
+	if CustomManifestURL() != "https://github.com/anasyd/techo5-dot/releases/latest/download/manifest.json" {
+		t.Fatal(CustomManifestURL())
+	}
+	old := customURL
+	oldArch := arch
+	arch = "arm64-churro"
+	defer func() { customURL = old; arch = oldArch }()
+	if os.Getenv("POP_ONLINE") != "" {
+		m, err := Fetch(context.Background(), Stable)
+		if err != nil || !m.serves(true) || m.Version != os.Getenv("POP_VERSION") {
+			t.Fatal(m.Version, err)
+		}
+		t.Log(m.ReleaseURL)
+		return
+	}
+	path := "/latest/download/manifest.json"
+	mode := "good"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if mode == "missing" {
+			http.NotFound(w, r)
+			return
+		}
+		if r.URL.Path != path && r.URL.Path != path+".sig" {
+			t.Error("unexpected path")
+			http.NotFound(w, r)
+			return
+		}
+		b, err := os.ReadFile(os.Getenv("POP_ARTIFACTS") + "/" + strings.TrimPrefix(r.URL.Path, "/latest/download/"))
+		if err != nil {
+			t.Error(err)
+		}
+		if mode == "corrupt" && r.URL.Path == path {
+			b = append(b, ' ')
+		}
+		w.Write(b)
+	}))
+	defer server.Close()
+	customURL = server.URL + path
+	oldChannel := channelURL
+	defer func() { channelURL = oldChannel }()
+	channelURL = func(Channel) string { t.Fatal("unexpected channel fallback"); return "" }
+	m, err := Fetch(context.Background(), Stable)
+	if err != nil || !m.serves(true) || m.Version != os.Getenv("POP_VERSION") || Newer(m.Version, m.Version) || !Newer("v1.0.113-pop.2", "v1.0.113-pop.1") {
+		t.Fatal(m.Version, err)
+	}
+	for _, bad := range []string{"corrupt", "missing"} {
+		mode = bad
+		if _, err = Fetch(context.Background(), Stable); err == nil {
+			t.Fatal(bad)
+		}
+	}
+}
