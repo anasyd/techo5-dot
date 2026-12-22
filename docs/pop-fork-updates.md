@@ -19,7 +19,7 @@ python3 tools/pop-release.py ../techo5 ../official ../release v1.0.113-pop.1 --k
 tools/pop/check.sh ../techo5 v1.0.113-pop.1 ../release
 ```
 
-The packager authenticates the original manifest, checks both hashes, rebuilds the daemon, replaces only the daemon and release label in the public tarball, and compares all members. Keep the signing key private and backed up offline. Use a trusted signing machine only. Never use a dump of a personal device. No private keys go in Git or CI.
+The packager authenticates the original manifest, checks both hashes, rebuilds the daemon, replaces only the daemon and release label in the public tarball, and compares all members. The packager also runs the LED and signed-feed tests. A missing or skipped test fails the build. Discard the output directory on any failure. Keep the signing key private and backed up offline. Use a trusted signing machine only. Never use a dump of a personal device. No private keys go in Git or CI.
 
 Review the four outputs, publish them together as the latest GitHub release with tag `dot-v1.0.113-pop.1` targeting the reviewed Dot fork commit, and run `tools/pop/check.sh ../techo5 v1.0.113-pop.1 online`. Increment the packaging revision or base version each time. Git merges do not publish firmware or trigger device installs.
 
