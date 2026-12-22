@@ -12,7 +12,7 @@ else
     export POP_ARTIFACTS
 fi
 tmp=$(mktemp -d)
-trap 'rm -f "$tmp/overlay.json" "$tmp/feed_local_test.go"; rmdir "$tmp"' EXIT
+trap 'rm -f "$tmp/results" "$tmp/overlay.json" "$tmp/feed_local_test.go"; rmdir "$tmp"' EXIT
 cp "$here/feed_local_test.go.txt" "$tmp/feed_local_test.go"
 cd "$src/echod"
 python3 - "$tmp" <<'PY'
@@ -20,4 +20,18 @@ import json,sys,pathlib
 temp=pathlib.Path(sys.argv[1])
 (temp/'overlay.json').write_text(json.dumps({"Replace":{str(pathlib.Path.cwd()/'internal/update/feed_local_test.go'):str(temp/'feed_local_test.go')}}))
 PY
-go test -overlay="$tmp/overlay.json" -count=1 -tags dot,cannoli,churro,popfork -run '^TestForkFeedLocal$' -v ./internal/update
+run_test() {
+    name=$1
+    shift
+    if ! go test -count=1 -tags dot,cannoli,churro,popfork -run "^$name\$" -v "$@" >"$tmp/results" 2>&1; then
+        cat "$tmp/results" >&2
+        exit 1
+    fi
+    cat "$tmp/results"
+    grep -q "^--- PASS: $name " "$tmp/results" || {
+        echo "$name was missing or skipped" >&2
+        exit 1
+    }
+}
+run_test TestPlainAW21018Bar ./internal/hardware/led
+run_test TestForkFeedLocal -overlay="$tmp/overlay.json" ./internal/update

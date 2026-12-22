@@ -160,7 +160,11 @@ def run():
     key.public_key().verify(signature, DOMAIN + data)
     (out / "manifest.json").write_bytes(data)
     (out / "manifest.json.sig").write_bytes(base64.b64encode(signature) + b"\n")
-    print("Verified", a.version, commit, sha(daemon), sha(image))
+    subprocess.run(
+        [Path(__file__).resolve().parent / "pop/check.sh", a.source, a.version, out],
+        check=True,
+    )
+    print("Verified", a.version, commit, sha(daemon), sha(image.read_bytes()))
 
 
 if __name__ == "__main__":
