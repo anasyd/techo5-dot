@@ -151,8 +151,8 @@ def run():
         version=a.version,
         binaries={ARCH: asset(binary)},
         rootfs={ARCH: asset(image)},
-        title="Echo Pop community build",
-        notes=f"AW21018 LED support and signed Pop updates. Based on {base}. Source https://github.com/anasyd/techo5/commit/{commit}",
+        title="Echo Pop community build with optional doorbell talkback",
+        notes=f"Experimental two-way doorbell audio, disabled by default. Requires a compatible camera and encrypted Home Assistant connection. Uses the official {base} root filesystem with a newer community daemon and signed fork updates. Setup https://github.com/anasyd/techo5/blob/{commit}/docs/pop-door-talk.md",
         release_url=f"{CHANNEL}/tag/{tag}",
     )
     data = (json.dumps(manifest, indent=2) + "\n").encode()
