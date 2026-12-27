@@ -54,7 +54,7 @@ func TestForkFeedLocal(t *testing.T) {
 	defer func() { channelURL = oldChannel }()
 	channelURL = func(Channel) string { t.Fatal("unexpected channel fallback"); return "" }
 	m, err := Fetch(context.Background(), Stable)
-	if err != nil || !m.serves(true) || m.Version != os.Getenv("POP_VERSION") || Newer(m.Version, m.Version) || !Newer("v1.0.113-pop.2", "v1.0.113-pop.1") {
+	if err != nil || !m.serves(true) || m.Version != os.Getenv("POP_VERSION") || Newer(m.Version, m.Version) || !Newer(m.Version, "v1.0.113-pop.2") || !Newer(m.Version, "v1.0.113-pop.1") {
 		t.Fatal(m.Version, err)
 	}
 	for _, bad := range []string{"corrupt", "missing"} {
